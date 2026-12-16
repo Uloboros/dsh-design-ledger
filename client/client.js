@@ -1,7 +1,7 @@
 /**
  * dsh-design-ledger —— 浏览器半区。
  *
- * 契约（已在 DSH 0.2.0-rc.2 上核实）：
+ * 契约（已在 DSH 0.3.0-rc.2 上核实）：
  *   - 以经典脚本加载：window.__ModuleLoader__.load({ id: <包名>, factory });
  *   - `id` 必须等于包名；只能 require 平台种子模块（react / jsx-runtime / primitives）；
  *   - factory 返回 { inject, apply }，apply(ctx) 内注册槽位与副作用。
@@ -164,7 +164,11 @@ window.__ModuleLoader__.load({
      * 这里统一：先取文本，再尝试解析，并把状态码/响应片段带进错误信息。
      */
     async function fetchJson(url, init) {
-      const r = await fetch(url, Object.assign({ headers: { accept: 'application/json' } }, init || {}))
+      // 路由要求已登录 Peer（auth: 'required'），显式带上同源凭据（同源本就是默认值，写明更稳）。
+      const r = await fetch(
+        url,
+        Object.assign({ headers: { accept: 'application/json' }, credentials: 'same-origin' }, init || {}),
+      )
       const text = await r.text()
       let data = null
       if (text) {

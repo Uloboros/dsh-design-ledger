@@ -395,7 +395,8 @@ Install into the desktop profile (**use `plugin_manager`** — the desktop profi
 plugin_manager  install_bundle  target = link:E:\program\dsh\dsh-design-ledger
 ```
 
-> - **With a `link:` install, every harness import must be routed by the launcher**, so this package's `peerDependencies` **must** declare every harness package it imports — currently **only `@deepseek-ai/dsh-tools`**. Conversely, **do not declare more than you import**: `cordis`, `dsh-system-prompt`, session and other harness packages are supplied by the DSH runtime and never resolved through npm, while DSH's compatibility check inspects every `@deepseek-ai/dsh*` peer — extra entries only add false negatives (e.g. `cordis` has no stable 4.x on npm at all, so declaring it is a constraint nothing can ever satisfy). For the same reason the plugin deliberately avoids schemastery — two scalar options are not worth a harness dependency.
+> - **Compatibility baseline**: DSH `0.3.0-rc.2` (`engines.dsh: "^0.3.0-rc.2"`; DSH reads it first and only falls back to `@deepseek-ai/dsh*` peers).
+> - **With a `link:` install, every harness import must be routed by the launcher**, so this package's `peerDependencies` **must** declare every harness package it imports — currently **only `@deepseek-ai/dsh-tools`** (`>=0.3.0-rc.2 <0.4.0`, optional). Conversely, **do not declare more than you import**: `cordis`, `dsh-system-prompt`, session and other harness packages are supplied by the DSH runtime and never resolved through npm, while DSH's compatibility check inspects every `@deepseek-ai/dsh*` peer — extra entries only add false negatives (e.g. `cordis` has no stable 4.x on npm at all, so declaring it is a constraint nothing can ever satisfy). For the same reason the plugin deliberately avoids schemastery — two scalar options are not worth a harness dependency.
 > - After installing you **must restart the desktop client** for the bundle layer to activate (`fiberPhase` goes from `null` to `active`).
 > - `plugin_manager` may report `application: failed` + `ambiguous-install`; this is a **false alarm** in practice (pnpm exited 0 and the on-disk state is correct). To judge success, look at `fiberPhase` via `plugin_manager list_plugins`, or check whether the tools appear.
 > - The profile also keeps a `dsh.profile.bundles` list in its `package.json`. A bundle must be registered **there** as well, or it cannot activate. Any `plugin_manager` operation may rewrite that file and drop entries it did not create — so if the plugin "disappears by itself", check that list first.
@@ -507,12 +508,16 @@ dsh-design-ledger/
 >
 > 1. if `DSH_SHARED_NODE_MODULES` is set, it is **authoritative** (a wrong value fails loudly
 >    instead of silently falling back);
-> 2. otherwise it derives from `DSH_HOME` (default `~/.dsh`) and `DSH_PROFILE`, trying
+> 2. `DSH_INSTALL_DIR` also offers the dependency layer of the running installation (inside
+>    `app.asar` on Desktop, so probes must run under the runtime's Electron Node); otherwise it
+>    derives from `DSH_HOME` (default `~/.dsh`) and `DSH_PROFILE`, trying
 >    `<home>/profiles/node_modules`, `<home>/profiles/<profile>/node_modules`, then
 >    `<home>/profiles/desktop/node_modules`;
-> 3. the acceptance test is "**this directory actually contains `@deepseek-ai/dsh-tools`**",
->    not "this directory exists" — on this machine both `profiles/desktop/node_modules` and
->    `profiles/node_modules` exist, but the harness packages only live in the latter.
+> 3. the acceptance test is "**this directory actually contains an `@deepseek-ai/dsh-tools`
+>    with a `package.json`**", not "this directory exists" or "only type stubs are left" — on
+>    this machine `profiles/node_modules/@deepseek-ai/dsh-tools` only holds `lib/types` and is
+>    no longer used as a resolution target; run the probes under the installed Electron Node and
+>    `DSH_INSTALL_DIR` resolves the dependency layer inside `app.asar`.
 >
 > ```powershell
 > # when you need to be explicit (PowerShell)

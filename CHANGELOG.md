@@ -3,6 +3,35 @@
 本文件记录对外可见的变更。格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-16
+
+适配 DSH `0.3.0-rc.2`。**功能行为不变**，改的是兼容声明与鉴权接线。
+
+### 变更 Changed
+
+- **兼容基线升级到 DSH 0.3**：`package.json` 新增 `engines.dsh: "^0.3.0-rc.2"`，并把唯一被
+  import 的 harness peer `@deepseek-ai/dsh-tools` 更新为 `>=0.3.0-rc.2 <0.4.0`（仍保持
+  optional）。原先的 `>=0.2.0-rc.1 <0.3.0-0` 会被 DSH 0.3 判为 `incompatible-version`
+  并跳过整个 bundle。`peerDependencies` 仍保留该包，因为 link 安装时 launcher 只路由声明过的
+  harness import。
+- **面板路由显式要求登录态**：三条 `/design-ledger/*.json` 路由显式声明 `auth: 'required'`
+  （DSH 0.2.2-rc.2 起 WebServer 路由默认需要鉴权），客户端 `fetch` 显式带
+  `credentials: 'same-origin'`；同源已登录页面可正常读写，匿名请求由宿主拒绝。
+- **探针解析钩子更新**：只承认带真实 `package.json` 的 `@deepseek-ai/dsh-tools` 安装
+  （只剩类型存根的目录不再被误判为可用共享层）；并支持从 `DSH_INSTALL_DIR` 推导运行中
+  安装的依赖目录（配合 Electron 运行时可读 `app.asar`）。
+- 文档、技能里的实测基线更新为 DSH `0.3.0-rc.2`，诊断版本标记更新为
+  `v5-2026-12-16-dsh-0.3`。
+
+### 验证 Verified
+
+- 在 DSH `0.3.0-rc.2`（`desktop` profile）实测通过：bundle 兼容检查通过、6 个 `design_*`
+  工具注册、3 条路由注册、`systemPrompt` 注入段落、`agent/created` / `agent/pre-step`
+  监听、客户端槽位与语言席位注册。
+- 单元测试 13/13 通过；`probe/contract-test.mjs` 在 0.3.0-rc.2 的真实
+  `@deepseek-ai/dsh-tools` 上全部通过；`npm run check` / `check:readme` / `check:client`
+  通过。
+
 ## [0.1.2] - 2026-10-26
 
 诊断通道修复。**没有功能变更**——工具、面板、注入的行为都不变，改的只是"出问题时能不能看见原因"。

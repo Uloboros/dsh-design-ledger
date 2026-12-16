@@ -7,9 +7,11 @@
  * 那样探针会看起来在跑、其实少测了整条解析链路）。
  *
  *   1. `DSH_SHARED_NODE_MODULES`  —— 直接给出共享层目录（最精确）
- *   2. `DSH_HOME`（或 `~/.dsh`）+ `DSH_PROFILE`  —— 拼出 `<home>/profiles/<profile>/node_modules`，
+ *   2. `DSH_INSTALL_DIR`  —— 推导运行中安装的同一层依赖目录（桌面端在 app.asar 内，
+ *      需用运行时的 Electron Node 执行探针才能读到）
+ *   3. `DSH_HOME`（或 `~/.dsh`）+ `DSH_PROFILE`  —— 拼出 `<home>/profiles/<profile>/node_modules`，
  *      再退到 `<home>/profiles/node_modules`（本机实测共享层在后者）
- *   3. 都没有 → 抛错并打印设置方法
+ *   4. 都没有 → 抛错并打印设置方法
  *
  * 例（Windows PowerShell）：
  *   $env:DSH_SHARED_NODE_MODULES = 'D:\AppData\.dsh\profiles\node_modules'
@@ -38,8 +40,13 @@ function resolveSharedLayer() {
   const tried = []
   const env = process.env
 
-  /** 该目录是否真的有 harness 包。 */
-  const hasHarness = (dir) => existsSync(join(dir, '@deepseek-ai', 'dsh-tools'))
+  /**
+   * 该目录是否真的有可用的 harness 包。
+   * 必须带 package.json：只剩 lib/types 的类型存根目录不能被当成模块解析目标。
+   */
+  const hasHarness = (dir) =>
+    existsSync(join(dir, '@deepseek-ai', 'dsh-tools', 'package.json')) &&
+    existsSync(join(dir, '@deepseek-ai', 'dsh-tools'))
   const consider = (dir) => {
     if (!dir) return null
     tried.push(dir)
@@ -58,7 +65,14 @@ function resolveSharedLayer() {
     )
   }
 
-  // 2) 从 DSH_HOME / DSH_PROFILE 推导：共享层优先于 profile 自己的 node_modules
+  // 2) 从运行中的安装目录推导：DSH_INSTALL_DIR = <...>/node_modules/@deepseek-ai/dsh，
+  //    往上两级就是含 @deepseek-ai/ 的 node_modules 目录（桌面端位于 app.asar 内）。
+  if (env.DSH_INSTALL_DIR) {
+    const installed = consider(resolve(env.DSH_INSTALL_DIR, '..', '..'))
+    if (installed) return installed
+  }
+
+  // 3) 从 DSH_HOME / DSH_PROFILE 推导：共享层优先于 profile 自己的 node_modules
   const home = env.DSH_HOME || join(homedir(), '.dsh')
   const profile = env.DSH_PROFILE
   const shared = consider(join(home, 'profiles', 'node_modules'))

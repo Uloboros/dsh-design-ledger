@@ -443,7 +443,8 @@ DEVPLAN/
 plugin_manager  install_bundle  target = link:E:\program\dsh\dsh-design-ledger
 ```
 
-> - **link 安装时每个 harness import 都必须被 launcher 路由**，因此本包的 `peerDependencies` **必须**声明所有被 import 的 harness 包 —— 当前**只有 `@deepseek-ai/dsh-tools`**。反过来**也不要多声明**：`cordis`、`dsh-system-prompt`、会话等 harness 包都由 DSH 运行时提供，不经 npm 解析；而 DSH 的兼容性判定会逐个检查 `@deepseek-ai/dsh*` peer，多写只会增加误判风险（例如 `cordis` 在 npm 上根本没有 4.x 正式版，写了就是一条永远无法满足的约束）。同理本插件**刻意不用 schemastery**——两个标量配置不值得引入一个 harness 依赖。
+> - **兼容基线**：DSH `0.3.0-rc.2`（`engines.dsh: "^0.3.0-rc.2"`，DSH 兼容性判定优先读它，其次才看 `@deepseek-ai/dsh*` peers）。
+> - **link 安装时每个 harness import 都必须被 launcher 路由**，因此本包的 `peerDependencies` **必须**声明所有被 import 的 harness 包 —— 当前**只有 `@deepseek-ai/dsh-tools`**（`>=0.3.0-rc.2 <0.4.0`，optional）。反过来**也不要多声明**：`cordis`、`dsh-system-prompt`、会话等 harness 包都由 DSH 运行时提供，不经 npm 解析；而 DSH 的兼容性判定会逐个检查 `@deepseek-ai/dsh*` peer，多写只会增加误判风险（例如 `cordis` 在 npm 上根本没有 4.x 正式版，写了就是一条永远无法满足的约束）。同理本插件**刻意不用 schemastery**——两个标量配置不值得引入一个 harness 依赖。
 > - 安装后**必须重开桌面客户端**，bundle 层才会激活（`fiberPhase` 从 `null` 变为 `active`）。
 > - `plugin_manager` 可能报 `application: failed` + `ambiguous-install`；实测这是**假报**（pnpm 退出码 0、磁盘状态正确）。判断是否成功请用 `plugin_manager list_plugins` 看 `fiberPhase`，或看工具是否出现。
 > - profile 的 `package.json` 里还有一份 `dsh.profile.bundles` 列表，bundle **必须同时登记在那里**才能激活。任何 `plugin_manager` 操作都可能重写该文件并丢掉不是它登记的条目——插件"自己消失"时先看这一行。
@@ -555,11 +556,14 @@ dsh-design-ledger/
 > 需要 `@deepseek-ai/*` 的真实安装位置）。`probe/resolve-hook.mjs` **不写死**任何本机路径：
 >
 > 1. 若设了 `DSH_SHARED_NODE_MODULES`，**以它为准**（指错了会立刻报错，不会偷偷回退）；
-> 2. 否则用 `DSH_HOME`（默认 `~/.dsh`）与 `DSH_PROFILE` 推导，依次尝试
->    `<home>/profiles/node_modules`、`<home>/profiles/<profile>/node_modules`、
+> 2. 若设了 `DSH_INSTALL_DIR`，也会尝试推导运行中安装的依赖目录（桌面端位于 `app.asar` 内，
+>    需用运行时的 Electron Node 执行探针）；否则用 `DSH_HOME`（默认 `~/.dsh`）与 `DSH_PROFILE`
+>    推导，依次尝试 `<home>/profiles/node_modules`、`<home>/profiles/<profile>/node_modules`、
 >    `<home>/profiles/desktop/node_modules`；
-> 3. 判定标准是"**这个目录里真的有 `@deepseek-ai/dsh-tools`**"，而不是"目录存在"——
->    本机 `profiles/desktop/node_modules` 与 `profiles/node_modules` 都存在，但 harness 包只在后者里。
+> 3. 判定标准是"**这个目录里真的有带 `package.json` 的 `@deepseek-ai/dsh-tools`**"，
+>    而不是"目录存在"或"只剩类型存根"——本机 `profiles/node_modules` 里的同名目录只有
+>    `lib/types`，不会再被当成解析目标；桌面端用安装目录里的 Electron Node 运行时，
+>    `DSH_INSTALL_DIR` 可直接推导到 `app.asar` 内的依赖层。
 >
 > ```powershell
 > # 需要显式指定时（PowerShell）

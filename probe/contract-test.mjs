@@ -270,6 +270,11 @@ try {
       ['/design-ledger/bind.json', '/design-ledger/list.json', '/design-ledger/status.json'].join(','),
     env1Routes.map((r) => r.path).join(','),
   )
+  check(
+    '每条路由显式声明 auth: required（DSH 0.3 WebServer 默认要求鉴权）',
+    env1Routes.every((r) => r.auth === 'required'),
+    JSON.stringify(env1Routes.map((r) => r.auth)),
+  )
 
   // 端点冒烟：status.json 必须返回**非空合法 JSON**
   const statusRoute = env1Routes.find((r) => r.path === '/design-ledger/status.json')
@@ -410,6 +415,7 @@ console.log('\n=== 场景 5：客户端槽位注入与配色契约 ===')
     '主按钮 hover 有独立规则（不被通用 hover 覆盖）',
     /\.dlg-primary:hover:not\(:disabled\)/.test(code),
   )
+  check('面板请求携带同源凭据（credentials: same-origin）', /credentials:\s*'same-origin'/.test(code))
 }
 
 console.log('\n' + (failures.length === 0 ? '全部通过 ✅' : '失败 ' + failures.length + ' 项 ❌：' + failures.join(' | ')))

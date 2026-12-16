@@ -1,6 +1,6 @@
 {
   "name": "dsh-design-ledger",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
   "description": "把设计文档变成可实时更新的开发进度树，并分层注入 DSH 会话上下文，使新会话在大项目上下文耗尽后仍能接上进度。",
   "type": "module",
@@ -43,7 +43,8 @@
   "author": "Uloboros",
   "license": "MIT",
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.2"
   },
   "dsh": {
     "bundle": {
@@ -57,7 +58,7 @@
     }
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-tools": ">=0.2.0-rc.1 <0.3.0-0"
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2 <0.4.0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-tools": {
